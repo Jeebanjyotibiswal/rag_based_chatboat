@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Healthcare RAG Chatbot</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f6fa;
+            margin: 0;
+            padding: 0;
+        }
+        .chat-container {
+            max-width: 500px;
+            margin: 40px auto;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            padding: 24px;
+        }
+        .chat-box {
+            height: 350px;
+            overflow-y: auto;
+            border: 1px solid #eee;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 16px;
+            background: #fafafa;
+        }
+        .user-msg, .bot-msg {
+            margin: 8px 0;
+            padding: 8px 12px;
+            border-radius: 6px;
+            max-width: 80%;
+            word-break: break-word;
+        }
+        .user-msg {
+            background: #d1e7dd;
+            align-self: flex-end;
+            text-align: right;
+        }
+        .bot-msg {
+            background: #e2e3e5;
+            align-self: flex-start;
+        }
+        .source-docs {
+            font-size: 0.9em;
+            color: #888;
+            margin-top: 4px;
+        }
+        .input-row {
+            display: flex;
+            gap: 8px;
+        }
+        #question {
+            flex: 1;
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+        }
+        #send-btn {
+            padding: 8px 16px;
+            border-radius: 6px;
+            border: none;
+            background: #007bff;
+            color: #fff;
+            cursor: pointer;
+        }
+        #send-btn:disabled {
+            background: #aaa;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <h2>Healthcare RAG Chatbot</h2>
+        <div class="chat-box" id="chat-box"></div>
+        <form id="chat-form" class="input-row" autocomplete="off">
+            <input type="text" id="question" placeholder="Type your question..." required />
+            <button type="submit" id="send-btn">Send</button>
+        </form>
+    </div>
+    <script>
+        const chatBox = document.getElementById('chat-box');
+        const chatForm = document.getElementById('chat-form');
+        const questionInput = document.getElementById('question');
+        const sendBtn = document.getElementById('send-btn');
+
+        function appendMessage(text, sender, sources=[]) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = sender === 'user' ? 'user-msg' : 'bot-msg';
+            msgDiv.textContent = text;
+            chatBox.appendChild(msgDiv);
+
+            if (sender === 'bot' && sources.length > 0) {
+                const srcDiv = document.createElement('div');
+                srcDiv.className = 'source-docs';
+                srcDiv.textContent = 'Sources: ' + sources.map(s => `${s.metadata.source} (page ${s.metadata.page})`).join(', ');
+                chatBox.appendChild(srcDiv);
+            }
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const question = questionInput.value.trim();
+            if (!question) return;
+
+            appendMessage(question, 'user');
+            questionInput.value = '';
+            sendBtn.disabled = true;
+
+            try {
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question })
+                });
+                const data = await response.json();
+                if (data.answer) {
+                    appendMessage(data.answer, 'bot', data.source_documents || []);
+                } else if (data.error) {
+                    appendMessage('Error: ' + data.error, 'bot');
+                }
+            } catch (err) {
+                appendMessage('Error: Could not connect to server.', 'bot');
+            } finally {
+                sendBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
