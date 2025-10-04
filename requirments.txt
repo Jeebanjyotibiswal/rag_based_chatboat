@@ -1,0 +1,10 @@
+Flask==3.0.3
+langchain==0.1.16
+langchain-community==0.0.34
+langchain-google-genai==0.0.10
+langchain-core==0.1.48
+langchain-text-splitters==0.0.1
+chromadb==0.4.24
+google-api-python-client==2.126.0
+pandas==2.2.2
+numpy==1.26.4
